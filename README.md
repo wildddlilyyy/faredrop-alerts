@@ -12,7 +12,7 @@ Card 1: 「盯緊熱門航線 (Always-on route watching)」 — 持續監控台�
 Card 2: 「達標自動通知 (Target-price email alerts)」 — 低於你設定的目標價，就寄 email 提醒你，附上立即訂購連結。
 Card 3: 「隨時取消 (Cancel anytime)」 — 月訂閱制，不想用隨時停，沒有綁約。
 Footer with copyright 「© 2026 Flight Price Notifier」.
-Authentication using Lovable's built-in Supabase-style auth (use whatever auth backend Lovable provides by default — Lovable Cloud is fine for this v1; we'll swap to a user-owned Supabase project in a later step):
+Authentication using Supabase Auth on the user's own Supabase project:
 
 Sign Up page with email + password
 Sign In page with email + password
@@ -30,18 +30,6 @@ Use Inter or a similar sans-serif font
 Mobile responsive
 Tasteful subtle animations (fade-in on scroll is fine; don't overdo it)
 Out of scope for this v1: route-subscription form, target-price input, fare display, payment, custom database tables (do NOT create a subscriptions or profiles table — only use Supabase's default auth.users). Those come in later milestones. Stick to landing page + auth + placeholder dashboard.
-
-Follow the attached lovable-best-practice and supabase-best-practice skill files.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/67b5da7e-b6f7-49d0-bc50-a30d053e9ac1).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -72,4 +60,6 @@ bun run build    # static build → dist/
 bun run test
 ```
 
-**Vercel:** import the repo; the Vite preset is detected automatically (build `vite build`, output `dist/`). `vercel.json` rewrites every path to `index.html`, so deep links such as `/app` work. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables.
+**Vercel:** import the repo; the Vite preset is detected automatically (build `vite build`, output `dist/`). `vercel.json` rewrites every path to `index.html`, so deep links such as `/app` work. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables (same values as `.env`).
+
+**Backend:** the app talks to the Supabase project `okfeijzeiinjsnzgmqhc` (`https://okfeijzeiinjsnzgmqhc.supabase.co`). The client is created once in `src/integrations/supabase/client.ts` from `import.meta.env`.
