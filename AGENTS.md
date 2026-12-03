@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+
+- Keep public marketing and account routes at the top level and signed-in screens under the integration-managed `_authenticated` gate so every protected page shares one session check.
