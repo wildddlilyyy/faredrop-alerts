@@ -1,9 +1,9 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-import { routeTree } from "@/routeTree.gen";
-import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
+import { AppRoutes } from "@/App";
 
 const { getUserMock } = vi.hoisted(() => ({ getUserMock: vi.fn() }));
 
@@ -11,35 +11,57 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getUser: getUserMock } },
 }));
 
-function runAuthGate() {
-  const beforeLoad = AuthenticatedRoute.options.beforeLoad;
-  if (!beforeLoad) throw new Error("The authenticated route must have a beforeLoad guard");
-  return beforeLoad({} as never);
+class NoopIntersectionObserver {
+  observe() {}
+  disconnect() {}
+}
+vi.stubGlobal("IntersectionObserver", NoopIntersectionObserver);
+
+function renderAt(path: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 describe("App routing", () => {
-  it("matches a page for / instead of falling back to not found", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-
-    const matches = router.matchRoutes("/");
-
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
-  });
-
-  it("redirects a signed-out visitor from /app to /auth", async () => {
+  it("renders the landing page at /", async () => {
     getUserMock.mockResolvedValue({ data: { user: null }, error: null });
-
-    await expect(runAuthGate()).rejects.toMatchObject({ options: { to: "/auth" } });
+    renderAt("/");
+    expect(await screen.findByText("設定航線與目標價，機票降價就通知你")).toBeInTheDocument();
   });
 
-  it("allows a signed-in user through the /app guard", async () => {
+  it.each(["/auth", "/sign-in"])("renders the sign-in page at %s", async (path) => {
+    renderAt(path);
+    expect(await screen.findByText("登入你的帳號")).toBeInTheDocument();
+  });
+
+  it("renders the sign-up page at /sign-up", async () => {
+    renderAt("/sign-up");
+    expect(await screen.findByText("建立你的帳號")).toBeInTheDocument();
+  });
+
+  it("redirects a signed-out visitor from /app to sign in", async () => {
+    getUserMock.mockResolvedValue({ data: { user: null }, error: null });
+    renderAt("/app");
+    expect(await screen.findByText("登入你的帳號")).toBeInTheDocument();
+  });
+
+  it("lets a signed-in user into /app", async () => {
     getUserMock.mockResolvedValue({
       data: { user: { id: "test-user", email: "traveler@example.com" } },
       error: null,
     });
+    renderAt("/app");
+    expect(await screen.findByText("Hi traveler@example.com")).toBeInTheDocument();
+  });
 
-    await expect(runAuthGate()).resolves.toMatchObject({
-      user: { email: "traveler@example.com" },
-    });
+  it("shows 404 for unknown paths", async () => {
+    renderAt("/nope");
+    expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
 });

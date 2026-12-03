@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router";
 import { LoaderCircle, LogOut } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +36,7 @@ export function SignOutButton({
     }
 
     queryClient.setQueryData(["auth-user"], null);
-    await navigate({ to: "/auth", replace: true });
+    await navigate("/auth", { replace: true });
   }
 
   return (

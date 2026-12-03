@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import { SignOutButton } from "@/components/SignOutButton";

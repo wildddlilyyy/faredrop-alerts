@@ -53,3 +53,23 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Tech stack & deployment
+
+Plain **Vite + React** single-page app with **React Router** (client-side routing), Tailwind CSS v4 and Supabase auth. No SSR.
+
+| Path | Page |
+| --- | --- |
+| `/` | Landing page |
+| `/auth`, `/sign-in` | Sign in |
+| `/sign-up` | Sign up |
+| `/app` | Signed-in dashboard (redirects to `/auth` when signed out) |
+
+```bash
+bun install      # or npm install
+bun run dev      # local dev server
+bun run build    # static build → dist/
+bun run test
+```
+
+**Vercel:** import the repo; the Vite preset is detected automatically (build `vite build`, output `dist/`). `vercel.json` rewrites every path to `index.html`, so deep links such as `/app` work. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables.

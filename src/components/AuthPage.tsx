@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router";
 import { ArrowLeft, ArrowRight, LoaderCircle, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -42,7 +42,7 @@ export function AuthPage({ mode }: AuthPageProps) {
         return;
       }
 
-      await navigate({ to: "/app", replace: true });
+      await navigate("/app", { replace: true });
       return;
     }
 
@@ -59,7 +59,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     }
 
     if (data.session) {
-      await navigate({ to: "/app", replace: true });
+      await navigate("/app", { replace: true });
       return;
     }
 

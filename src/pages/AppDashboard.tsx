@@ -1,26 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { BellRing, Radio } from "lucide-react";
 
 import { BrandMark } from "@/components/BrandMark";
 import { SignOutButton } from "@/components/SignOutButton";
+import { useAuthUser } from "@/components/RequireAuth";
+import { usePageMeta } from "@/hooks/use-page-meta";
 
-export const Route = createFileRoute("/_authenticated/app")({
-  head: () => ({
-    meta: [
-      { title: "Your dashboard | Flight Price Notifier" },
-      { name: "description", content: "Your Flight Price Notifier route-watching dashboard." },
-      { property: "og:title", content: "Your dashboard | Flight Price Notifier" },
-      { property: "og:description", content: "Manage your upcoming flight price alerts from Taipei." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: AppDashboard,
-});
-
-function AppDashboard() {
-  const { user } = Route.useRouteContext();
+export function AppDashboard() {
+  usePageMeta({
+    title: "Your dashboard | Flight Price Notifier",
+    description: "Your Flight Price Notifier route-watching dashboard.",
+    noindex: true,
+  });
+  const user = useAuthUser();
   const email = user.email ?? "traveler";
 
   return (
