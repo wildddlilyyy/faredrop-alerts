@@ -6,8 +6,8 @@ export function FoxMascot({ className }: { className?: string }) {
     <img
       src="/brand/mark.svg"
       alt=""
-      width={669}
-      height={669}
+      width={630}
+      height={630}
       className={cn("mx-auto size-24", className)}
     />
   );

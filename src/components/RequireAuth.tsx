@@ -11,16 +11,21 @@ export async function fetchAuthUser(): Promise<User | null> {
   return data.user;
 }
 
-/** Guards nested routes: signed-out visitors are sent to /auth. */
-export function RequireAuth() {
-  const { data: user, isPending } = useQuery({
+export function useCurrentUser() {
+  return useQuery({
     queryKey: ["auth-user"],
     queryFn: fetchAuthUser,
     retry: false,
     staleTime: 30_000,
   });
+}
 
-  if (isPending) {
+/** Guards nested routes: signed-out visitors are sent to /auth. */
+export function RequireAuth() {
+  const { data: user, isPending, isFetching } = useCurrentUser();
+
+  // A cached "signed out" may be out of date, so wait for the refetch before redirecting.
+  if (isPending || (!user && isFetching)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <LoaderCircle className="size-6 animate-spin text-primary" aria-label="Loading" />

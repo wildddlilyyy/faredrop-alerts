@@ -1,11 +1,9 @@
 import { AuthPage } from "@/components/AuthPage";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import { useMessages } from "@/lib/i18n";
 
 export function SignInPage() {
-  usePageMeta({
-    title: "登入 | FoxBellFly 狐鈴",
-    description: "登入 FoxBellFly 狐鈴，查看與修改你的機票目標價。",
-    noindex: true,
-  });
+  const t = useMessages();
+  usePageMeta({ ...t.meta.signIn, noindex: true });
   return <AuthPage mode="sign-in" />;
 }

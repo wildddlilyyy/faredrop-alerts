@@ -1,3 +1,5 @@
+import { useMessages } from "@/lib/i18n";
+
 /**
  * 首頁的示意圖：用固定的範例數字說明「票價跌到目標價就通知」。
  * 這不是實際票價，畫面上必須保留「示意」標示。
@@ -17,12 +19,13 @@ const twd = (value: number) => `NT$${value.toLocaleString("en-US")}`;
 const latest = SAMPLE_PRICES[SAMPLE_PRICES.length - 1]!;
 
 export function SamplePriceChart() {
+  const t = useMessages().chart;
   return (
     <figure className="rounded-3xl bg-card p-5 shadow-xl shadow-primary/10 sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-bold text-foreground">台北（TPE）→ 東京（TYO）</p>
+        <p className="font-bold text-foreground">{t.route}</p>
         <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-          示意圖
+          {t.badge}
         </span>
       </div>
 
@@ -30,7 +33,7 @@ export function SamplePriceChart() {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="mt-4 w-full overflow-visible"
         role="img"
-        aria-label={`範例票價走勢：從 ${twd(SAMPLE_PRICES[0]!)} 逐步下降到 ${twd(latest)}，低於目標價 ${twd(TARGET)}`}
+        aria-label={t.label(twd(SAMPLE_PRICES[0]!), twd(latest), twd(TARGET))}
       >
         <line
           x1="0"
@@ -42,7 +45,7 @@ export function SamplePriceChart() {
           strokeDasharray="5 4"
         />
         <text x="0" y={y(TARGET) + 14} fontSize="11" className="fill-muted-foreground">
-          目標價 {twd(TARGET)}
+          {t.target} {twd(TARGET)}
         </text>
         <polyline
           fill="none"
@@ -68,17 +71,15 @@ export function SamplePriceChart() {
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
         <div>
-          <p className="text-xs text-muted-foreground">範例最低價</p>
+          <p className="text-xs text-muted-foreground">{t.lowest}</p>
           <p className="font-mono text-3xl font-semibold leading-tight text-drop">{twd(latest)}</p>
         </div>
-        <span className="rounded-full bg-drop px-3 py-1 text-sm font-bold text-white">
-          ↓ 低於目標價
+        <span className="rounded-full bg-cta px-3 py-1 text-sm font-bold text-white">
+          {t.below}
         </span>
       </div>
 
-      <figcaption className="mt-3 text-xs text-muted-foreground">
-        ※ 圖中價格是示範用的範例，不是實際票價。
-      </figcaption>
+      <figcaption className="mt-3 text-xs text-muted-foreground">{t.note}</figcaption>
     </figure>
   );
 }

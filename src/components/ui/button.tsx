@@ -16,6 +16,8 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        // 全站最主要的一顆按鈕：珊瑚紅加深色底邊，按下去會下沉。
+        cta: "bg-cta text-white font-bold shadow-[0_4px_0_var(--cta-edge)] hover:bg-cta/90 active:translate-y-0.5 active:shadow-[0_2px_0_var(--cta-edge)]",
       },
       size: {
         default: "h-9 px-4 py-2",

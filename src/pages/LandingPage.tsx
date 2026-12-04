@@ -1,137 +1,86 @@
 import { Link } from "react-router";
-import { BellRing, Plane, Wallet } from "lucide-react";
 
-import { AccountActions } from "@/components/AccountActions";
-import { BrandMark } from "@/components/BrandMark";
-import { FoxMascot } from "@/components/FoxMascot";
+import { FoxFace, type FoxMood } from "@/components/FoxFace";
+import { HeroFox, Paw } from "@/components/HeroFox";
+import { useCurrentUser } from "@/components/RequireAuth";
 import { SamplePriceChart } from "@/components/SamplePriceChart";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import { useMessages } from "@/lib/i18n";
 
-const routes = [
-  { from: "台北", to: "東京", code: "TPE → TYO" },
-  { from: "台北", to: "首爾", code: "TPE → SEL" },
-];
-
-const steps = [
-  {
-    icon: Plane,
-    title: "選路線",
-    description: "用 Email 註冊後，選擇台北出發到東京或首爾。",
-  },
-  {
-    icon: Wallet,
-    title: "設定目標價",
-    description: "填入你願意出手的新台幣金額，之後可以隨時回來修改。",
-  },
-  {
-    icon: BellRing,
-    title: "收到通知",
-    description: "票價降到目標價或更低時，我們寄 Email 給你，附上訂購連結。",
-  },
-];
-
-const faqs = [
-  {
-    question: "支援哪些航線？",
-    answer: "目前是台北出發到東京、首爾兩條航線。",
-  },
-  {
-    question: "多久查一次票價？",
-    answer: "系統約每 30 分鐘查詢一次。票價資料來自第三方，不一定即時反映訂票網站的最新價格。",
-  },
-  {
-    question: "通知裡的價格就是最後付的價格嗎？",
-    answer: "不一定。實際價格、稅費與空位，以訂票網站結帳頁面顯示為準。",
-  },
-  {
-    question: "可以直接在這裡買機票嗎？",
-    answer: "不行。我們只負責通知，通知信裡的連結會帶你到訂票網站。",
-  },
-  {
-    question: "目標價可以修改嗎？",
-    answer: "可以。登入後在「我的追蹤」輸入新的金額，按「更新目標價」即可。",
-  },
-];
+const stepMoods: FoxMood[] = ["normal", "watching", "chime"];
 
 function SectionTitle({ children }: { children: string }) {
   return <h2 className="text-center text-2xl font-bold text-foreground sm:text-3xl">{children}</h2>;
 }
 
-function SignUpButton() {
+function PrimaryCta() {
+  const { data: user } = useCurrentUser();
+  const t = useMessages();
   return (
-    <Button asChild size="lg" className="h-12 px-8 text-base font-bold shadow-lg shadow-primary/25">
-      <Link to="/sign-up">用 Email 註冊</Link>
+    <Button asChild variant="cta" size="lg" className="h-12 px-8 text-base">
+      {user ? (
+        <Link to="/app">{t.landing.ctaSignedIn}</Link>
+      ) : (
+        <Link to="/sign-up">{t.landing.ctaSignUp}</Link>
+      )}
     </Button>
   );
 }
 
+function SignInHint() {
+  const { data: user } = useCurrentUser();
+  const t = useMessages();
+  if (user) return null;
+  return (
+    <p className="mt-3 text-sm text-muted-foreground">
+      {t.landing.haveAccount}{" "}
+      <Link to="/auth" className="text-primary underline underline-offset-4">
+        {t.header.signIn}
+      </Link>
+    </p>
+  );
+}
+
 export function LandingPage() {
-  usePageMeta({
-    title: "FoxBellFly 狐鈴 | 機票降價通知",
-    description: "設定台北出發的航線與目標價，機票降價就寄 email 通知你。",
-  });
+  const t = useMessages();
+  usePageMeta(t.meta.home);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-50 border-b border-border bg-background">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
-          <BrandMark />
-          <div className="flex items-center gap-6">
-            <nav
-              aria-label="頁面導覽"
-              className="hidden gap-6 text-sm text-muted-foreground md:flex"
-            >
-              <a href="#how" className="hover:text-primary">
-                使用方式
-              </a>
-              <a href="#mail" className="hover:text-primary">
-                通知信範例
-              </a>
-              <a href="#faq" className="hover:text-primary">
-                常見問題
-              </a>
-            </nav>
-            <AccountActions />
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
-        <section className="bg-pale">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.05fr]">
-            <div>
-              <p className="inline-block rounded-full bg-lavender px-3.5 py-1 text-sm font-bold text-foreground">
-                機票降價通知
-              </p>
-              <h1 className="mt-5 text-[clamp(2rem,4.5vw,3rem)] font-bold leading-snug text-foreground">
-                <span className="inline-block">機票到你的價，</span>
-                <span className="inline-block text-primary">狐鈴就響。</span>
-              </h1>
-              <p className="mt-4 text-lg font-medium text-foreground">
-                設定航線與目標價，機票降價就通知你
-              </p>
-              <p className="mt-2 max-w-xl text-muted-foreground">
-                選好台北出發的航線、填入預算，不用每天自己查。票價降到目標價或更低時，我們寄 Email
-                告訴你。
-              </p>
-              <div className="mt-7">
-                <SignUpButton />
-                <p className="mt-3 text-sm text-muted-foreground">
-                  已經有帳號？{" "}
-                  <Link to="/auth" className="text-primary underline underline-offset-4">
-                    登入
-                  </Link>
-                </p>
-              </div>
+        <section>
+          <HeroFox />
+          <div className="relative mx-auto w-full max-w-6xl px-5 pb-12 pt-14 text-center sm:px-8 sm:pt-12 lg:pt-8">
+            <p className="absolute left-8 top-6 hidden text-left text-sm font-bold text-primary lg:block">
+              {t.landing.cornerLeft[0]}
+              <br />
+              {t.landing.cornerLeft[1]}
+            </p>
+            <p className="absolute right-8 top-6 hidden text-right text-sm font-bold text-primary lg:block">
+              {t.landing.cornerRight[0]}
+              <br />
+              {t.landing.cornerRight[1]}
+            </p>
+            <h1 className="text-[clamp(2rem,4.5vw,3rem)] font-bold leading-snug text-foreground">
+              <span className="inline-block whitespace-pre-wrap">{t.landing.titleStart}</span>
+              <span className="inline-block text-primary">{t.landing.titleAccent}</span>
+            </h1>
+            <p className="mt-1 text-lg font-medium text-foreground">{t.landing.subtitle}</p>
+            <div className="mt-5">
+              <PrimaryCta />
+              <SignInHint />
             </div>
-            <SamplePriceChart />
+            <p className="mx-auto mt-6 max-w-xl text-muted-foreground">{t.landing.intro}</p>
           </div>
         </section>
 
-        <section aria-label="支援航線" className="border-b border-border">
-          <ul className="mx-auto grid w-full max-w-6xl gap-4 px-5 py-6 sm:grid-cols-2 sm:px-8">
-            {routes.map((route) => (
+        <section aria-label={t.landing.routesLabel} className="border-b border-border lg:hidden">
+          <ul className="mx-auto grid w-full max-w-6xl gap-4 px-5 pb-8 sm:grid-cols-2 sm:px-8">
+            {t.landing.routes.map((route) => (
               <li
                 key={route.code}
                 className="flex items-center justify-between gap-3 rounded-full border-2 border-lavender bg-background px-6 py-3"
@@ -146,57 +95,49 @@ export function LandingPage() {
         </section>
 
         <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-16 sm:px-8">
-          <SectionTitle>使用方式：3 個步驟</SectionTitle>
+          <SectionTitle>{t.landing.howTitle}</SectionTitle>
           <ol className="mt-8 grid gap-5 md:grid-cols-3">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <li key={step.title} className="rounded-3xl bg-panel p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-11 items-center justify-center rounded-full bg-lavender text-primary">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-sm font-semibold text-primary">
-                      STEP {index + 1}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-lg font-bold">{step.title}</h3>
-                  <p className="mt-1 text-muted-foreground">{step.description}</p>
-                </li>
-              );
-            })}
+            {t.landing.steps.map((step, index) => (
+              <li key={step.title} className="rounded-3xl bg-panel p-6">
+                <FoxFace mood={stepMoods[index]!} className="mx-auto h-28 w-auto" />
+                <p className="mt-4 font-mono text-sm font-semibold text-primary">
+                  STEP {index + 1}
+                </p>
+                <h3 className="mt-1 text-lg font-bold">{step.title}</h3>
+                <p className="mt-1 text-muted-foreground">{step.description}</p>
+              </li>
+            ))}
           </ol>
         </section>
 
         <section id="mail" className="scroll-mt-20 bg-panel">
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-2">
             <div>
-              <SectionTitle>通知信大概長這樣</SectionTitle>
-              <p className="mt-5 text-muted-foreground">
-                只有票價達到你的目標時才寄信，短時間內不會重複寄同樣的通知。
-              </p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                ※ 右側是版面示意，實際信件的文字與排版可能不同。
-              </p>
+              <SectionTitle>{t.landing.mailTitle}</SectionTitle>
+              <p className="mt-5 text-muted-foreground">{t.landing.mailIntro}</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t.landing.mailNote}</p>
+              <div className="mt-8">
+                <SamplePriceChart />
+              </div>
             </div>
-            <div className="overflow-hidden rounded-3xl border border-border bg-background">
+            <div className="self-start overflow-hidden rounded-3xl border border-border bg-background">
               <div className="border-b border-border px-5 py-3 text-sm">
-                <p className="text-muted-foreground">主旨（示意）</p>
-                <p className="font-bold">台北 → 東京的機票降到你的目標價了</p>
+                <p className="text-muted-foreground">{t.landing.mailSubjectLabel}</p>
+                <p className="font-bold">{t.landing.mailSubject}</p>
               </div>
               <dl className="divide-y divide-border px-5 text-sm">
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-muted-foreground">你的目標價</dt>
+                  <dt className="text-muted-foreground">{t.landing.mailTarget}</dt>
                   <dd className="font-mono font-medium">NT$9,000</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-muted-foreground">查到的最低價</dt>
+                  <dt className="text-muted-foreground">{t.landing.mailLowest}</dt>
                   <dd className="font-mono font-semibold text-drop">NT$8,760</dd>
                 </div>
               </dl>
               <div className="px-5 pb-5 pt-2">
                 <p className="rounded-full bg-primary py-2 text-center text-sm font-bold text-primary-foreground">
-                  立即訂購
+                  {t.landing.mailBook}
                 </p>
               </div>
             </div>
@@ -204,15 +145,18 @@ export function LandingPage() {
         </section>
 
         <section id="faq" className="mx-auto w-full max-w-3xl scroll-mt-20 px-5 py-16 sm:px-8">
-          <SectionTitle>常見問題</SectionTitle>
+          <SectionTitle>{t.landing.faqTitle}</SectionTitle>
           <div className="mt-8 space-y-3">
-            {faqs.map((faq) => (
+            {t.landing.faqs.map((faq) => (
               <details
                 key={faq.question}
                 className="group rounded-2xl border border-border px-5 py-4 open:bg-panel"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
-                  {faq.question}
+                  <span className="flex items-center gap-3">
+                    <FoxFace className="h-8 w-auto shrink-0" />
+                    {faq.question}
+                  </span>
                   <span aria-hidden="true" className="font-mono text-xl text-primary">
                     <span className="group-open:hidden">＋</span>
                     <span className="hidden group-open:inline">－</span>
@@ -224,20 +168,34 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-lavender px-5 py-14 text-center sm:px-8">
-          <FoxMascot className="mb-4 size-28" />
-          <h2 className="text-2xl font-bold">下一張便宜機票，不用靠運氣。</h2>
-          <p className="mt-2 text-foreground">設定一次目標價，剩下的交給狐鈴。</p>
+        <section className="overflow-x-clip bg-pale px-5 pt-14 text-center sm:px-8">
+          <h2 className="text-balance text-2xl font-bold">{t.landing.closingTitle}</h2>
+          <p className="mt-2 text-foreground">{t.landing.closingText}</p>
           <div className="mt-6">
-            <SignUpButton />
+            <PrimaryCta />
+          </div>
+          {/* 首屏構圖的縮小版：狐狸搭在頁尾上緣。 */}
+          <div className="relative z-10 mt-6 h-[calc(var(--fox)-1rem)] [--fox:15rem]">
+            <img
+              src="/brand/mark.svg"
+              alt=""
+              width={630}
+              height={630}
+              className="absolute bottom-[-1rem] left-1/2 size-[var(--fox)] max-w-none -translate-x-1/2"
+            />
+            <Paw className="left-[calc(50%-var(--fox)*0.44)]" />
+            <Paw className="left-[calc(50%+var(--fox)*0.24)]" />
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border px-5 py-8 sm:px-8">
+      <footer className="bg-night px-5 py-8 text-white sm:px-8">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-          <BrandMark />
-          <p className="text-sm text-muted-foreground">© 2026 FoxBellFly 狐鈴</p>
+          <Link to="/" className="inline-flex items-center gap-3">
+            <img src="/brand/mark.svg" alt="" width={630} height={630} className="size-11" />
+            <span className="font-display text-lg font-bold">{t.brand}</span>
+          </Link>
+          <p className="text-sm text-white/75">© 2026 {t.brand}</p>
         </div>
       </footer>
     </div>

@@ -111,6 +111,18 @@ describe("App routing", () => {
     }
   });
 
+  it("shows the empty state only when nothing is tracked", async () => {
+    getUserMock.mockResolvedValue({
+      data: { user: { id: "test-user", email: "traveler@example.com" } },
+      error: null,
+    });
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ subscriptions: [] }), { status: 200 }),
+    );
+    renderAt("/app");
+    expect(await screen.findByText("還沒有追蹤的航線")).toBeInTheDocument();
+  });
+
   it("does not call the API without a session", async () => {
     getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
     await expect(listSubscriptions()).rejects.toThrow("not signed in");
