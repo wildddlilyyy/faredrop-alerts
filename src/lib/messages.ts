@@ -37,6 +37,10 @@ const zh = {
       title: "我的追蹤 | FoxBellFly 狐鈴",
       description: "FoxBellFly 狐鈴的航線追蹤設定。",
     },
+    unsubscribe: {
+      title: "停止通知 | FoxBellFly 狐鈴",
+      description: "停止 FoxBellFly 狐鈴的機票降價通知。",
+    },
   },
   landing: {
     routes: [
@@ -89,6 +93,14 @@ const zh = {
       {
         question: "目標價可以修改嗎？",
         answer: "可以。登入後在「我的追蹤」輸入新的金額，按「更新目標價」即可。",
+      },
+      {
+        question: "查的是哪段期間的票價？",
+        answer: "目前只查「下個月出發」的票價，還不能指定出發日期或天數。",
+      },
+      {
+        question: "怎麼停止通知？",
+        answer: "登入後在「我的追蹤」按「停止追蹤」，或點通知信底部的退訂連結。",
       },
     ],
     closingTitle: "下一張便宜機票，不用靠運氣。",
@@ -151,7 +163,7 @@ const zh = {
     intro: "在這裡設定要追蹤的航線與目標價。",
     sectionTitle: "航線追蹤",
     noEmail: "這個帳號沒有 email，無法訂閱通知。",
-    explain: "票價降到目標價或更低時，我們會寄 email 通知你。",
+    explain: "票價降到目標價或更低時，我們會寄 email 通知你。目前只查「下個月出發」的票價。",
     loadFailed: "暫時讀不到你的訂閱狀態，請重新整理再試。",
     emptyTitle: "還沒有追蹤的航線",
     emptyText: "挑一條航線、填入目標價，狐鈴就開始幫你看價。",
@@ -168,7 +180,30 @@ const zh = {
     start: "開始追蹤",
     saved: (route: string, price: string) => `${route} 目標價已設為 ${price}`,
     saveFailed: "儲存失敗，請稍後再試。",
+    cancel: "停止追蹤",
+    cancelling: "停止中…",
+    cancelTitle: (route: string) => `停止追蹤 ${route}？`,
+    cancelText: "停止後不會再收到這條航線的降價通知。之後可以隨時重新開始。",
+    cancelKeep: "繼續追蹤",
+    cancelled: (route: string) => `已停止追蹤 ${route}`,
+    cancelFailed: "無法停止追蹤，請稍後再試。",
     invalidTarget: "請輸入 1 到 1,000,000 之間的整數金額。",
+  },
+  unsubscribe: {
+    title: "停止降價通知",
+    question: (route: string) => `要停止「${route}」的通知嗎？`,
+    stopOne: "停止這條航線的通知",
+    stopAll: "停止所有航線的通知",
+    working: "處理中…",
+    doneTitle: "已停止通知",
+    doneOne: (route: string) => `之後不會再寄「${route}」的降價通知給你。`,
+    doneAll: "之後不會再寄降價通知給你。",
+    expiredTitle: "這個連結已經用過了",
+    expiredText: "這條航線早就停止追蹤。要停止其他航線，請登入後到「我的追蹤」操作。",
+    invalidTitle: "這個連結無法使用",
+    invalidText: "連結可能不完整。請從通知信裡重新點一次，或登入後到「我的追蹤」操作。",
+    failed: "沒有成功，請稍後再試一次。",
+    manage: "管理我的追蹤",
   },
   notFound: {
     title: "找不到這個頁面",
@@ -216,6 +251,10 @@ const en: Messages = {
     signUp: {
       title: "Sign up | FoxBellFly",
       description: "Sign up for FoxBellFly to track fares from Taipei.",
+    },
+    unsubscribe: {
+      title: "Stop alerts | FoxBellFly",
+      description: "Stop FoxBellFly price alert emails.",
     },
     dashboard: {
       title: "My alerts | FoxBellFly",
@@ -288,6 +327,16 @@ const en: Messages = {
         question: "Can I change my target price?",
         answer: "Yes. Sign in, enter a new amount under My alerts and press Update target.",
       },
+      {
+        question: "Which travel dates do you check?",
+        answer:
+          "For now only departures in the next calendar month. You can't pick dates or trip length yet.",
+      },
+      {
+        question: "How do I stop the alerts?",
+        answer:
+          "Sign in and press Stop tracking under My alerts, or use the link at the bottom of any alert.",
+      },
     ],
     closingTitle: "Your next cheap flight shouldn't depend on luck.",
     closingText: "Set a target once and leave the rest to FoxBellFly.",
@@ -352,7 +401,8 @@ const en: Messages = {
     intro: "Choose the routes to track and your target prices.",
     sectionTitle: "Route alerts",
     noEmail: "This account has no email, so it can't receive alerts.",
-    explain: "We email you when a fare reaches your target or lower.",
+    explain:
+      "We email you when a fare reaches your target or lower. We currently check next month's departures only.",
     loadFailed: "Couldn't load your alerts. Please refresh and try again.",
     emptyTitle: "No routes tracked yet",
     emptyText: "Pick a route and enter a target price, and we'll start watching.",
@@ -369,7 +419,32 @@ const en: Messages = {
     start: "Start tracking",
     saved: (route: string, price: string) => `${route} target set to ${price}`,
     saveFailed: "Couldn't save. Please try again later.",
+    cancel: "Stop tracking",
+    cancelling: "Stopping…",
+    cancelTitle: (route: string) => `Stop tracking ${route}?`,
+    cancelText: "You won't get alerts for this route any more. You can start again at any time.",
+    cancelKeep: "Keep tracking",
+    cancelled: (route: string) => `Stopped tracking ${route}`,
+    cancelFailed: "Couldn't stop tracking. Please try again later.",
     invalidTarget: "Enter a whole amount between 1 and 1,000,000.",
+  },
+  unsubscribe: {
+    title: "Stop price alerts",
+    question: (route: string) => `Stop alerts for ${route}?`,
+    stopOne: "Stop alerts for this route",
+    stopAll: "Stop alerts for all routes",
+    working: "Working…",
+    doneTitle: "Alerts stopped",
+    doneOne: (route: string) => `We won't send you any more alerts for ${route}.`,
+    doneAll: "We won't send you any more price alerts.",
+    expiredTitle: "This link has already been used",
+    expiredText:
+      "That route is no longer tracked. To stop other routes, sign in and use My alerts.",
+    invalidTitle: "This link doesn't work",
+    invalidText:
+      "It may be incomplete. Open it again from the alert email, or sign in and use My alerts.",
+    failed: "That didn't work. Please try again later.",
+    manage: "Manage my alerts",
   },
   notFound: {
     title: "Page not found",

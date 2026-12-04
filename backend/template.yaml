@@ -1,0 +1,293 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  FoxBellFly backend. Every resource name ends in -${Stage}, so a test stack never touches the
+  hand-made production resources (which have no suffix).
+
+Parameters:
+  Stage:
+    Type: String
+    Default: test
+    AllowedPattern: "[a-z0-9]+"
+  SupabaseUrl: { Type: String }
+  SupabasePublishableKey: { Type: String }
+  SiteUrl: { Type: String, Default: "https://foxbellfly.com" }
+  SecretPrefix:
+    Type: String
+    Default: flight-test
+    Description: Secrets Manager prefix holding <prefix>/resend and <prefix>/travelpayouts
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Address for alarm mail (confirm the subscription AWS sends). Empty = no mail.
+  ScheduleState:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Handler: index.handler
+    MemorySize: 128
+    Timeout: 30
+
+Resources:
+  Subscriptions:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub subscriptions_v2-${Stage}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: S }
+        - { AttributeName: route, AttributeType: S }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: route, KeyType: RANGE }
+
+  History:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub notification_history-${Stage}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sent_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sent_at, KeyType: RANGE }
+
+  ConfigBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  DeadLetters:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub flight-fare-dlq-${Stage}
+      MessageRetentionPeriod: 1209600
+
+  FareQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub flight-fare-queue-${Stage}
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetters.Arn
+        maxReceiveCount: 5
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref SiteUrl]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, authorization]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  SaveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-save-subscription-${Stage}
+      CodeUri: flight-save-subscription/
+      Timeout: 10
+      Environment:
+        Variables:
+          SUBSCRIPTIONS_TABLE: !Ref Subscriptions
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_PUBLISHABLE_KEY: !Ref SupabasePublishableKey
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: ["dynamodb:UpdateItem", "dynamodb:DeleteItem"], Resource: !GetAtt Subscriptions.Arn }
+      Events:
+        Subscribe:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: POST, Path: /subscribe }
+        Cancel:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: POST, Path: /cancel }
+
+  ListFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-list-subscriptions-${Stage}
+      CodeUri: flight-list-subscriptions/
+      Timeout: 10
+      Environment:
+        Variables:
+          SUBSCRIPTIONS_TABLE: !Ref Subscriptions
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_PUBLISHABLE_KEY: !Ref SupabasePublishableKey
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:UpdateItem"], Resource: !GetAtt Subscriptions.Arn }
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: GET, Path: /subscriptions }
+
+  UnsubscribeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-unsubscribe-${Stage}
+      CodeUri: flight-unsubscribe/
+      Timeout: 10
+      Environment:
+        Variables: { SUBSCRIPTIONS_TABLE: !Ref Subscriptions }
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:DeleteItem"], Resource: !GetAtt Subscriptions.Arn }
+      Events:
+        Unsubscribe:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Method: POST, Path: /unsubscribe }
+
+  ParserFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-parser-${Stage}
+      CodeUri: flight-parser/
+      Environment:
+        Variables:
+          SUBSCRIPTIONS_TABLE: !Ref Subscriptions
+          QUEUE_URL: !Ref FareQueue
+          TRAVELPAYOUTS_SECRET: !Sub ${SecretPrefix}/travelpayouts
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: "dynamodb:Scan", Resource: !GetAtt Subscriptions.Arn }
+            - { Effect: Allow, Action: "sqs:SendMessage", Resource: !GetAtt FareQueue.Arn }
+            - Effect: Allow
+              Action: "secretsmanager:GetSecretValue"
+              Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretPrefix}/travelpayouts-*
+
+  WrapperFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-parser-wrapper-${Stage}
+      CodeUri: flight-parser-wrapper/
+      Timeout: 60
+      Environment:
+        Variables:
+          CONFIG_BUCKET: !Ref ConfigBucket
+          PARSER_FUNCTION: !Ref ParserFunction
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: "s3:GetObject", Resource: !Sub "${ConfigBucket.Arn}/flight-routes.json" }
+            - { Effect: Allow, Action: "lambda:InvokeFunction", Resource: !GetAtt ParserFunction.Arn }
+      Events:
+        Every30Minutes:
+          Type: Schedule
+          Properties: { Schedule: rate(30 minutes), State: !Ref ScheduleState }
+
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub flight-fare-notification-${Stage}
+      CodeUri: flight-fare-notification/
+      Environment:
+        Variables:
+          SUBSCRIPTIONS_TABLE: !Ref Subscriptions
+          HISTORY_TABLE: !Ref History
+          RESEND_SECRET: !Sub ${SecretPrefix}/resend
+          SITE_URL: !Ref SiteUrl
+          UNSUBSCRIBE_API_URL: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/unsubscribe
+          NOTIFY_FLOOR_HOURS: "24"
+          REALERT_PCT: "20"
+          REALERT_ABS_TWD: "2000"
+          MAX_FARE_AGE_HOURS: "3"
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: ["dynamodb:GetItem", "dynamodb:UpdateItem"], Resource: !GetAtt Subscriptions.Arn }
+            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:PutItem"], Resource: !GetAtt History.Arn }
+            - Effect: Allow
+              Action: "secretsmanager:GetSecretValue"
+              Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretPrefix}/resend-*
+      Events:
+        Queue:
+          Type: SQS
+          Properties: { Queue: !GetAtt FareQueue.Arn, BatchSize: 1 }
+
+  # ---- Logs and alarms ----
+  ParserLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ParserFunction}
+      RetentionInDays: 30
+
+  NoFareMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ParserLogs
+      FilterPattern: '?FARE_FETCH_FAILED ?FARE_EMPTY ?FARE_STALE'
+      MetricTransformations:
+        - { MetricNamespace: !Sub "FoxBellFly/${Stage}", MetricName: NoUsableFare, MetricValue: "1" }
+
+  Alarms:
+    Type: AWS::SNS::Topic
+
+  AlarmMail:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties: { TopicArn: !Ref Alarms, Protocol: email, Endpoint: !Ref AlarmEmail }
+
+  NoFareAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: No usable fare for two hours (fetch failed, empty or expired data)
+      Namespace: !Sub FoxBellFly/${Stage}
+      MetricName: NoUsableFare
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
+      Threshold: 2
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+  NotifyErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref NotifyFunction }]
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+  DeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt DeadLetters.QueueName }]
+      Statistic: Maximum
+      Period: 900
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  ConfigBucketName:
+    Value: !Ref ConfigBucket

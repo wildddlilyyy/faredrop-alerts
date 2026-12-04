@@ -38,8 +38,11 @@ def load(function_name, table):
     return module
 
 
+USER_ID = "11111111-2222-3333-4444-555555555555"
+
+
 def user(email="a@example.com", **overrides):
-    data = {"email": email, "email_confirmed_at": "2026-01-01T00:00:00Z", **overrides}
+    data = {"id": USER_ID, "email": email, "email_confirmed_at": "2026-01-01T00:00:00Z", **overrides}
     return mock.Mock(return_value=io.BytesIO(json.dumps(data).encode()))
 
 
@@ -94,7 +97,7 @@ class SignInCheck(unittest.TestCase):
             self.assert_rejected(urlopen, GOOD, 503)
 
     def test_unconfirmed_anonymous_or_emailless_user_is_401(self):
-        for overrides in ({"email_confirmed_at": None}, {"is_anonymous": True}, {"email": ""}):
+        for overrides in ({"email_confirmed_at": None}, {"is_anonymous": True}, {"email": ""}, {"id": ""}):
             for name in self.handlers:
                 response = self.call(name, user(**overrides), event(body=SAVE_BODY))
                 self.assertEqual(response["statusCode"], 401, overrides)
@@ -109,22 +112,47 @@ class SignInCheck(unittest.TestCase):
         self.assertEqual(request.get_header("Authorization"), GOOD)
         self.assertEqual(request.get_header("Apikey"), "sb_publishable_test")
 
-    def test_save_ignores_an_email_sent_by_the_caller(self):
+    def test_save_takes_owner_and_email_from_the_token_only(self):
         response = self.call("save", user("A@Example.com"), event(body=SAVE_BODY))
         self.assertEqual(response["statusCode"], 200)
-        key = self.table.update_item.call_args.kwargs["Key"]
-        self.assertEqual(key, {"email": "a@example.com", "route": "TPE-TYO"})
+        call = self.table.update_item.call_args.kwargs
+        self.assertEqual(call["Key"], {"user_id": USER_ID, "route": "TPE-TYO"})
+        self.assertEqual(call["ExpressionAttributeValues"][":e"], "a@example.com")
+        self.assertIn("unsub_token=if_not_exists(unsub_token, :k)", call["UpdateExpression"])
 
     def test_list_ignores_an_email_sent_by_the_caller(self):
         request_event = event(queryStringParameters={"email": "victim@example.com"})
         response = self.call("list", user(), request_event)
         self.assertEqual(response["statusCode"], 200)
-        self.table.query.assert_called_once_with(KeyConditionExpression=("email", "a@example.com"))
+        self.table.query.assert_called_once_with(KeyConditionExpression=("user_id", USER_ID))
 
     def test_save_still_validates_input(self):
         body = json.dumps({"plan_name": "paris", "target_price": 9000})
         self.assertEqual(self.call("save", user(), event(body=body))["statusCode"], 400)
         self.table.update_item.assert_not_called()
+
+    def test_list_hides_private_fields_and_follows_a_changed_email(self):
+        self.table.query.return_value = {"Items": [
+            {"user_id": USER_ID, "route": "TPE-TYO", "email": "old@example.com", "unsub_token": "secret",
+             "plan_name": "tokyo", "target_price": 9000}]}
+        response = self.call("list", user("new@example.com"), event())
+        self.assertEqual(json.loads(response["body"])["subscriptions"],
+                         [{"route": "TPE-TYO", "plan_name": "tokyo", "target_price": 9000}])
+        call = self.table.update_item.call_args.kwargs
+        self.assertEqual(call["ExpressionAttributeValues"], {":e": "new@example.com"})
+        self.assertEqual(call["ConditionExpression"], "attribute_exists(user_id)")
+
+    def test_cancel_deletes_only_the_callers_route(self):
+        body = json.dumps({"plan_name": "seoul", "user_id": "someone-else"})
+        response = self.call("save", user(), event(body=body, rawPath="/cancel"))
+        self.assertEqual(response["statusCode"], 200)
+        self.table.delete_item.assert_called_once_with(Key={"user_id": USER_ID, "route": "TPE-SEL"})
+        self.table.update_item.assert_not_called()
+
+    def test_cancel_needs_a_signed_in_user(self):
+        request_event = event(None, body=json.dumps({"plan_name": "tokyo"}), rawPath="/cancel")
+        self.assertEqual(self.call("save", mock.Mock(), request_event)["statusCode"], 401)
+        self.table.delete_item.assert_not_called()
 
     def test_both_functions_share_the_same_check(self):
         def block(name):

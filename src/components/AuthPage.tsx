@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { listSubscriptions } from "@/lib/flight-api";
 import { useMessages } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 
@@ -31,6 +32,17 @@ const errorKeys: Record<string, ErrorKey> = {
   over_email_send_rate_limit: "rate_limited",
 };
 
+// A confirmation link goes straight to target setup. Supabase must list this URL as a redirect URL,
+// otherwise it falls back to the home page.
+const confirmationTarget = () => `${window.location.origin}/app`;
+
+// Someone with nothing tracked yet goes to setup; everyone else, and any failure, goes home.
+async function destinationAfterSignIn(): Promise<"/app" | "/"> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
+  const subscriptions = await Promise.race([listSubscriptions().catch(() => null), timeout]);
+  return subscriptions?.length === 0 ? "/app" : "/";
+}
+
 // Keep the key rather than the text, so a shown error follows a language switch.
 const describe = (code: string | undefined): ErrorKey => errorKeys[code ?? ""] ?? "unknown";
 
@@ -43,7 +55,7 @@ function ResendButton({ email }: { email: string }) {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: confirmationTarget() },
     });
     setState(error ? "failed" : "sent");
   }
@@ -86,15 +98,17 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const isSignIn = mode === "sign-in";
 
-  // Someone who is already signed in has nothing to do on these pages.
-  if (currentUser) return <Navigate to="/" replace />;
+  // Someone who is already signed in has nothing to do on these pages. While a submit is being
+  // handled, enter() decides where to go instead.
+  if (currentUser && !isPending) return <Navigate to="/" replace />;
 
   async function enter(user: User) {
+    const destination = await destinationAfterSignIn();
     // Replace the cached "signed out" before leaving, or the next page still believes it.
     await queryClient.cancelQueries({ queryKey: ["auth-user"] });
     queryClient.setQueryData(["auth-user"], user);
     toast.success(t.signedIn);
-    await navigate("/", { replace: true });
+    await navigate(destination, { replace: true });
   }
 
   function fail(next: ErrorKey) {
@@ -119,7 +133,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: confirmationTarget() },
     });
     // New and already registered emails must end on the same screen, so that this form
     // cannot be used to find out who has an account.

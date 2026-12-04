@@ -3,10 +3,22 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { FoxFace } from "@/components/FoxFace";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMessages } from "@/lib/i18n";
 import {
+  cancelSubscription,
   listSubscriptions,
   saveSubscription,
   type PlanName,
@@ -40,6 +52,15 @@ function PlanCard({
       await queryClient.invalidateQueries({ queryKey: ["subscriptions", email] });
     },
     onError: () => toast.error(t.saveFailed),
+  });
+
+  const cancellation = useMutation({
+    mutationFn: cancelSubscription,
+    onSuccess: async () => {
+      toast.success(t.cancelled(title));
+      await queryClient.invalidateQueries({ queryKey: ["subscriptions", email] });
+    },
+    onError: () => toast.error(t.cancelFailed),
   });
 
   function onSubmit(event: FormEvent) {
@@ -91,6 +112,33 @@ function PlanCard({
           {mutation.isPending ? t.saving : subscription ? t.update : t.start}
         </Button>
       </form>
+
+      {subscription ? (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-2 w-full text-muted-foreground"
+              disabled={cancellation.isPending}
+            >
+              {cancellation.isPending ? t.cancelling : t.cancel}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t.cancelTitle(title)}</AlertDialogTitle>
+              <AlertDialogDescription>{t.cancelText}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.cancelKeep}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => cancellation.mutate(plan)}>
+                {t.cancel}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
     </article>
   );
 }

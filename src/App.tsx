@@ -10,6 +10,7 @@ import { LandingPage } from "@/pages/LandingPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SignInPage } from "@/pages/SignInPage";
 import { SignUpPage } from "@/pages/SignUpPage";
+import { UnsubscribePage } from "@/pages/UnsubscribePage";
 
 export function AppRoutes() {
   return (
@@ -18,6 +19,7 @@ export function AppRoutes() {
       <Route path="/auth" element={<SignInPage />} />
       <Route path="/sign-in" element={<SignInPage />} />
       <Route path="/sign-up" element={<SignUpPage />} />
+      <Route path="/unsubscribe" element={<UnsubscribePage />} />
       <Route element={<RequireAuth />}>
         <Route path="/app" element={<AppDashboard />} />
       </Route>

@@ -35,3 +35,30 @@ export async function saveSubscription(input: {
   });
   if (!response.ok) throw new Error(`subscribe failed: ${response.status}`);
 }
+
+export async function cancelSubscription(plan: PlanName): Promise<void> {
+  const response = await fetch(`${API_URL}/cancel`, {
+    method: "POST",
+    headers: { ...(await authHeaders()), "content-type": "application/json" },
+    body: JSON.stringify({ plan_name: plan }),
+  });
+  if (!response.ok) throw new Error(`cancel failed: ${response.status}`);
+}
+
+/** The values carried by the link in an alert email. */
+export type UnsubscribeLink = { u: string; r: string; t: string };
+
+export type UnsubscribeResult = "stopped" | "expired" | "invalid";
+
+// No sign-in here: the token in the link is what authorises the request.
+export async function unsubscribe(link: UnsubscribeLink, all: boolean): Promise<UnsubscribeResult> {
+  const response = await fetch(`${API_URL}/unsubscribe`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...link, all }),
+  });
+  if (response.ok) return "stopped";
+  if (response.status === 410) return "expired";
+  if (response.status === 400 || response.status === 403) return "invalid";
+  throw new Error(`unsubscribe failed: ${response.status}`);
+}
