@@ -18,15 +18,15 @@ export function AccountActions() {
   });
 
   if (isPending) {
-    return <div className="h-10 w-36 animate-pulse rounded-full bg-secondary" aria-hidden="true" />;
+    return <div className="h-9 w-36 animate-pulse rounded-full bg-secondary" aria-hidden="true" />;
   }
 
   if (user) {
     return (
       <div className="flex items-center gap-1.5 sm:gap-2">
-        <Button asChild variant="ghost" size="sm" className="hidden rounded-full sm:inline-flex">
+        <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
           <Link to="/app">
-            Dashboard
+            我的追蹤
             <ArrowUpRight aria-hidden="true" />
           </Link>
         </Button>
@@ -36,8 +36,13 @@ export function AccountActions() {
   }
 
   return (
-    <Button asChild size="sm" className="rounded-full px-4 sm:px-5">
-      <Link to="/auth">Sign in / 登入</Link>
-    </Button>
+    <div className="flex items-center gap-1.5 sm:gap-2">
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/auth">登入</Link>
+      </Button>
+      <Button asChild size="sm" className="font-bold">
+        <Link to="/sign-up">註冊</Link>
+      </Button>
+    </div>
   );
 }

@@ -30,7 +30,7 @@ export function SignOutButton({
 
     const { error } = await supabase.auth.signOut();
     if (error) {
-      toast.error("無法登出，請再試一次 / Could not sign out");
+      toast.error("無法登出，請再試一次。");
       setIsPending(false);
       return;
     }
@@ -44,7 +44,7 @@ export function SignOutButton({
       type="button"
       variant={variant}
       size={size}
-      className={cn("rounded-full", className)}
+      className={cn(className)}
       onClick={handleSignOut}
       disabled={isPending}
     >
@@ -53,7 +53,7 @@ export function SignOutButton({
       ) : (
         <LogOut aria-hidden="true" />
       )}
-      {isPending ? "Signing out…" : "Sign out / 登出"}
+      {isPending ? "登出中…" : "登出"}
     </Button>
   );
 }

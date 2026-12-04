@@ -3,8 +3,8 @@ import { usePageMeta } from "@/hooks/use-page-meta";
 
 export function SignUpPage() {
   usePageMeta({
-    title: "Create account | Flight Price Notifier",
-    description: "Create your Flight Price Notifier account to watch flight prices from Taipei.",
+    title: "註冊 | FoxBellFly 狐鈴",
+    description: "註冊 FoxBellFly 狐鈴，追蹤台北出發的機票價格。",
     noindex: true,
   });
   return <AuthPage mode="sign-up" />;

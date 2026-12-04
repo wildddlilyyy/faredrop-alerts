@@ -1,4 +1,4 @@
-# Flight Price Notifier v1
+# FoxBellFly 狐鈴 v1
 
 - [x] Enable Supabase email/password auth with immediate sign-up
 - [x] Build the responsive dark landing page with the three required features
